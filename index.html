@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard Financiero - Jhon</title>
+<style>
+body { background:#0f172a; color:#f8fafc; font-family:Arial,sans-serif; margin:0; padding:20px; }
+.dashboard { max-width:1120px; margin:0 auto; }
+.cabecera { display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:15px 22px; border-radius:14px; margin-bottom:16px; flex-wrap:wrap; gap:10px; }
+.cabecera h1 { color:#38bdf8; margin:0; font-size:20px; }
+.controles-top { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:16px; }
+.kpi { background:#1e293b; padding:15px; border-radius:12px; border-top:4px solid #38bdf8; }
+.kpi span { font-size:11px; color:#94a3b8; text-transform:uppercase; display:block; }
+.kpi strong { display:block; font-size:22px; margin:5px 0; }
+.kpi small { font-size:11px; color:#cbd5e1; }
+.grid3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:14px; margin-bottom:16px; }
+.grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(400px,1fr)); gap:14px; }
+.panel { background:#1e293b; padding:18px; border-radius:14px; }
+.panel h2 { font-size:13px; margin-top:0; padding-bottom:8px; border-bottom:1px solid #334155; text-transform:uppercase; }
+input, select { width:100%; padding:10px; margin-bottom:9px; border-radius:8px; border:none; background:#334155; color:white; font-size:13px; box-sizing:border-box; }
+button { width:100%; padding:11px; border:none; border-radius:8px; font-weight:bold; cursor:pointer; font-size:13px; }
+.btn-top { width:auto; padding:8px 12px; font-size:12px; background:#334155; color:#38bdf8; }
+.btn-excel { width:auto; padding:8px 12px; font-size:12px; background:#15803d; color:white; }
+.fila-meta { display:grid; grid-template-columns:1.4fr 95px 1fr; align-items:center; gap:8px; background:#0f172a; padding:7px 10px; border-radius:8px; margin-bottom:7px; font-size:13px; }
+.caja-pct { display:flex; align-items:center; background:#334155; border-radius:6px; padding-right:8px; }
+.caja-pct input { margin:0; padding:5px; text-align:center; font-weight:bold; color:#38bdf8; background:transparent; }
+.caja-pct span { color:#94a3b8; font-weight:bold; font-size:13px; }
+.etq-directo { text-align:center; font-size:11px; color:#38bdf8; background:#1e293b; padding:5px; border-radius:6px; font-weight:bold; }
+.alerta { padding:11px; border-radius:8px; font-size:13px; margin-top:10px; }
+ul { list-style:none; padding:0; margin:0; max-height:280px; overflow-y:auto; }
+li { background:#0f172a; padding:9px 11px; border-radius:8px; margin-bottom:7px; display:flex; justify-content:space-between; align-items:center; font-size:12px; }
+.badge { font-size:10px; padding:2px 6px; border-radius:4px; background:#334155; margin-left:4px; }
+.btn-x { background:#ef4444; color:white; width:auto; padding:3px 8px; font-size:11px; }
+.tope-box { background:#0f172a; padding:9px 11px; border-radius:8px; margin-bottom:10px; font-size:12px; }
+.tope-fila { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
+.tope-fila input { width:95px; margin:0; padding:5px 8px; text-align:right; font-weight:bold; color:#22c55e; }
+.barra-bg { background:#334155; height:7px; border-radius:4px; overflow:hidden; margin-bottom:5px; }
+.barra-fill { height:100%; background:#22c55e; transition:width 0.3s; }
+.comp-box { background:#0f172a; padding:9px; border-radius:8px; margin-bottom:9px; font-size:12px; line-height:1.4; }
+
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <div class="cabecera">
+    <h1>Dashboard Financiero Personal</h1>
+    <div class="controles-top">
+      <select id="anioActual" onchange="render()" style="width:90px;margin:0;">
+        <option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option>
+      </select>
+      <select id="mesActual" onchange="render()" style="width:125px;margin:0;">
+        <option value="Enero">Enero</option><option value="Febrero">Febrero</option><option value="Marzo">Marzo</option>
+        <option value="Abril">Abril</option><option value="Mayo">Mayo</option><option value="Junio">Junio</option>
+        <option value="Julio">Julio</option><option value="Agosto">Agosto</option><option value="Septiembre">Septiembre</option>
+        <option value="Octubre">Octubre</option><option value="Noviembre">Noviembre</option><option value="Diciembre" selected>Diciembre</option>
+      </select>
+      <button type="button" class="btn-excel" onclick="descargarExcel()">📊 Descargar Excel</button>
+      <button type="button" class="btn-top" onclick="exportarRespaldo()">💾 Respaldo</button>
+      <button type="button" class="btn-top" onclick="document.getElementById('archivoImport').click()">📂 Cargar</button>
+      <input type="file" id="archivoImport" accept=".json" style="display:none;" onchange="importarRespaldo(event)">
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi" style="border-color:#38bdf8;"><span>1. Ingreso Bruto</span><strong id="kBruto" style="color:#38bdf8;">S/ 0.00</strong><small>Total recibido</small></div>
+    <div class="kpi" style="border-color:#10b981;"><span>2. Ahorro Separado</span><strong id="kAhorro" style="color:#10b981;">S/ 0.00</strong><small id="kPct">0% + directos</small></div>
+    <div class="kpi" style="border-color:#eab308;"><span>3. Disponible Gastos</span><strong id="kNeto" style="color:#eab308;">S/ 0.00</strong><small>Ingreso - Ahorros</small></div>
+    <div class="kpi" style="border-color:#f97316;"><span>4. Fijos + Diarios</span><strong id="kGastado" style="color:#f97316;">S/ 0.00</strong><small id="kDet">Fijos: 0 | Diarios: 0</small></div>
+    <div class="kpi" style="border-color:#22c55e;"><span>5. Saldo Libre Final</span><strong id="kFinal" style="color:#22c55e;">S/ 0.00</strong><small>Lo que queda hoy</small></div>
+  </div>
+
+  <div class="grid3">
+    <div class="panel">
+      <h2 style="color:#38bdf8;">1. Registrar Ingreso</h2>
+      <select id="tIng">
+        <option value="Sueldo 1ra quincena">Sueldo 1ra quincena</option>
+        <option value="Sueldo 2da quincena">Sueldo 2da quincena</option>
+        <option value="Asignación familiar">Asignación familiar</option>
+        <option value="Extra">Extra</option>
+        <option value="Beneficios">Beneficios</option>
+      </select>
+      <input type="number" id="mIng" placeholder="Monto S/">
+      <button type="button" style="background:#38bdf8;color:#0f172a;" onclick="addIng()">+ Sumar Ingreso</button>
+    </div>
+    <div class="panel">
+      <h2 style="color:#f59e0b;">2. Registrar Gasto Fijo</h2>
+      <select id="cFijo"><option value="Alquiler">Alquiler</option><option value="Luz">Luz</option><option value="Agua">Agua</option><option value="Internet">Internet</option><option value="Pago de celulares">Pago de celulares</option><option value="Mantenimiento">Mantenimiento</option><option value="Salud">Salud</option></select>
+      <select id="medFijo"><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option><option value="Yape">Yape</option><option value="Plin">Plin</option><option value="Efectivo">Efectivo</option></select>
+      <input type="number" id="mFijo" placeholder="Monto fijo S/">
+      <button type="button" style="background:#f59e0b;color:#0f172a;" onclick="addGasto('Fijo')">- Registrar Fijo</button>
+    </div>
+    <div class="panel">
+      <h2 style="color:#22c55e;">3. Registrar Gasto Diario</h2>
+      <select id="cDiario"><option value="Comida">Comida</option><option value="Gastos de mercado">Gastos de mercado</option><option value="Ropa">Ropa</option><option value="Diversión">Diversión</option><option value="Viajes">Viajes</option></select>
+      <select id="medDiario"><option value="Yape">Yape</option><option value="Plin">Plin</option><option value="Efectivo">Efectivo</option><option value="Tarjeta">Tarjeta</option><option value="Transferencia">Transferencia</option></select>
+      <input type="text" id="dDiario" placeholder="Detalle (ej. Mercado)">
+      <input type="number" id="mDiario" placeholder="Monto diario S/">
+      <button type="button" style="background:#22c55e;color:#0f172a;" onclick="addGasto('Diario')">- Registrar Diario</button>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2 style="color:#10b981;">Distribución de Ahorros y Alcancías</h2>
+      <div class="fila-meta"><span>🏥 Fondo Salud</span><div class="caja-pct"><input type="number" id="pSalud" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sSalud" style="text-align:right;color:#10b981;">S/ 0.00</strong></div>
+      <div class="fila-meta"><span>🎓 Estudios</span><div class="caja-pct"><input type="number" id="pEst" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sEst" style="text-align:right;color:#10b981;">S/ 0.00</strong></div>
+      <div class="fila-meta"><span>✈️ Viajes</span><div class="caja-pct"><input type="number" id="pViaje" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sViaje" style="text-align:right;color:#10b981;">S/ 0.00</strong></div>
+      <div class="fila-meta"><span>🚨 Emergencias</span><div class="caja-pct"><input type="number" id="pEmer" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sEmer" style="text-align:right;color:#10b981;">S/ 0.00</strong></div>
+      <div class="fila-meta"><span>🏠 Compra de Casa</span><div class="caja-pct"><input type="number" id="pCasa" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sCasa" style="text-align:right;color:#10b981;">S/ 0.00</strong></div>
+      <div class="fila-meta"><span>🚗 Compra de Auto</span><div class="caja-pct"><input type="number" id="pAuto" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sAuto" style="text-align:right;color:#10b981;">S/ 0.00</strong></div>
+      <div class="fila-meta"><span>👨‍👩‍👧‍👦 Asignación Familiar</span><div class="etq-directo">Directo 100%</div><strong id="sFam" style="text-align:right;color:#38bdf8;">S/ 0.00</strong></div>
+      <div id="alerta" class="alerta"></div>
+    </div>
+    <div class="panel">
+      <h2 style="color:#94a3b8;">Historial del Mes y Mayor Fuga</h2>
+      <div id="mayorBox" style="background:#0f172a;padding:9px;border-radius:8px;margin-bottom:9px;font-size:12px;color:#fbbf24;"></div>
+      <ul id="lista"></ul>
+      <button type="button" onclick="resetMes()" style="background:transparent;color:#94a3b8;font-size:11px;margin-top:8px;text-decoration:underline;">Borrar mes (requiere confirmación)</button>
+    </div>
+  </div>
+</div>
+<script>
+let db = JSON.parse(localStorage.getItem("finanzasHistoricoJhon")) || {};
+function clavePeriodo() { return document.getElementById("anioActual").value + "-" + document.getElementById("mesActual").value; }
+function ahoraMismo() {
+  let hoy = new Date();
+  return {
+    fecha: hoy.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" }),
+    hora: hoy.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" })
+  };
+}
+function getMes() {
+  let k = clavePeriodo();
+  if (!db[k]) db[k] = { ing: [], mov: [], pct: { salud: 2, est: 5, viaje: 2, emer: 4, casa: 4, auto: 3 } };
+  return db[k];
+}
+function save() { localStorage.setItem("finanzasHistoricoJhon", JSON.stringify(db)); render(); }
+function descargarExcel() {
+  let filas = ["\uFEFFPeriodo;Fecha;Hora;Tipo de Movimiento;Categoria;Detalle;Medio de Pago;Monto (S/)"];
+  for (let p in db) {
+    let d = db[p], base = 0, fam = 0;
+    d.ing.forEach(i => {
+      if (i.directoFam) { fam += i.monto; filas.push(`${p};${i.fecha||"-"};${i.hora||"-"};Ingreso;${i.tipo};Directo 100% Alcancía Familiar;Alcancía;${i.monto.toFixed(2)}`); }
+      else { if (i.aplicaAhorro !== false) base += i.monto; filas.push(`${p};${i.fecha||"-"};${i.hora||"-"};Ingreso;${i.tipo};${i.tipo};Cuenta;${i.monto.toFixed(2)}`); }
+    });
+    d.mov.forEach(m => filas.push(`${p};${m.fecha||"-"};${m.hora||"-"};Gasto ${m.clase};${m.cat};${m.det};${m.med};-${m.monto.toFixed(2)}`));
+    let pc = d.pct, totP = pc.salud + pc.est + pc.viaje + pc.emer + pc.casa + pc.auto;
+    let ah = ((base * totP) / 100) + fam;
+    if (ah > 0) filas.push(`${p};Cierre Mes;-;Ahorro Reservado;Metas (${totP}%) + Fam.;Salud/Est/Viaje/Emerg/Casa/Auto/Fam;Alcancía;${ah.toFixed(2)}`);
+  }
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([filas.join("\n")], { type: "text/csv;charset=utf-8;" }));
+  a.download = "Historial_Financiero_Jhon.csv";
+  a.click();
+}
+function exportarRespaldo() {
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: "application/json" }));
+  a.download = "respaldo_finanzas_jhon.json";
+  a.click();
+}
+function importarRespaldo(e) {
+  let f = e.target.files[0]; if (!f) return;
+  let r = new FileReader();
+  r.onload = ev => { try { db = JSON.parse(ev.target.result); save(); alert("✅ Historial restaurado."); } catch { alert("Archivo inválido."); } };
+  r.readAsText(f);
+}
+function updPct() {
+  let d = getMes();
+  d.pct = { salud:+pSalud.value||0, est:+pEst.value||0, viaje:+pViaje.value||0, emer:+pEmer.value||0, casa:+pCasa.value||0, auto:+pAuto.value||0 };
+  save();
+}
+function addIng() {
+  let v = parseFloat(mIng.value); if (isNaN(v) || v <= 0) return alert("Ingresa un monto válido");
+  let tipo = tIng.value, aplica = true, dirFam = false;
+  if (tipo === "Asignación familiar") {
+    let op = prompt("¿Qué deseas hacer con esta Asignación Familiar?\n1 = Guardar 100% directo en Alcancía Familiar\n2 = Dejarlo 100% libre para gastos del mes\n3 = Aplicar tus porcentajes de ahorro (como al sueldo)", "1");
+    if (op === null) return;
+    if (op.trim() === "1") { dirFam = true; aplica = false; }
+    else if (op.trim() === "2") { dirFam = false; aplica = false; }
+    else if (op.trim() === "3") { dirFam = false; aplica = true; }
+    else return alert("Escribe 1, 2 o 3.");
+  } else if (tipo !== "Sueldo 1ra quincena" && tipo !== "Sueldo 2da quincena") {
+    aplica = confirm("¿Aplicar tus porcentajes de ahorro a este ingreso (" + tipo + ")?\n• Aceptar = Sí, descontar % ahorro\n• Cancelar = No, dejarlo 100% libre");
+  }
+  let t = ahoraMismo();
+  getMes().ing.push({ tipo: tipo, monto: v, aplicaAhorro: aplica, directoFam: dirFam, fecha: t.fecha, hora: t.hora });
+  mIng.value = ""; save();
+}
+function addGasto(clase) {
+  let d = getMes(), t = ahoraMismo();
+  if (clase === "Fijo") {
+    let v = parseFloat(mFijo.value); if (isNaN(v) || v <= 0) return alert("Monto inválido");
+    d.mov.push({ clase:"Fijo", cat:cFijo.value, det:cFijo.value, med:medFijo.value, monto:v, fecha:t.fecha, hora:t.hora });
+    mFijo.value = "";
+  } else {
+    let v = parseFloat(mDiario.value); if (isNaN(v) || v <= 0) return alert("Monto inválido");
+    d.mov.push({ clase:"Diario", cat:cDiario.value, det:dDiario.value.trim()||cDiario.value, med:medDiario.value, monto:v, fecha:t.fecha, hora:t.hora });
+    dDiario.value = ""; mDiario.value = "";
+  }
+  save();
+}
+function delIng(i) { if (confirm("¿Eliminar ingreso?")) { getMes().ing.splice(i, 1); save(); } }
+function delMov(i) { if (confirm("¿Eliminar gasto?")) { getMes().mov.splice(i, 1); save(); } }
+function resetMes() { if (prompt("Escribe BORRAR para limpiar " + clavePeriodo() + ":") === "BORRAR") { delete db[clavePeriodo()]; save(); } }
+function render() {
+  let d = getMes(), p = d.pct;
+  pSalud.value=p.salud; pEst.value=p.est; pViaje.value=p.viaje; pEmer.value=p.emer; pCasa.value=p.casa; pAuto.value=p.auto;
+  let bruto = 0, base = 0, famDir = 0; lista.innerHTML = "";
+  d.ing.forEach((ing, i) => {
+    bruto += ing.monto;
+    let etq = ing.directoFam ? (famDir += ing.monto, "<span class='badge' style='color:#38bdf8;'>100% Alcancía Fam.</span>") : (ing.aplicaAhorro !== false ? (base += ing.monto, "<span class='badge' style='color:#10b981;'>Con % ahorro</span>") : "<span class='badge' style='color:#eab308;'>100% libre</span>");
+    lista.innerHTML += `<li><div><strong style='color:#38bdf8;'>[Ingreso]</strong> ${ing.tipo}${etq} <span class='badge'>${ing.fecha||""} ${ing.hora||""}</span></div><div><strong style='color:#38bdf8;'>+ S/ ${ing.monto.toFixed(2)}</strong> <button type='button' class='btn-x' onclick='delIng(${i})'>X</button></div></li>`;
+  });
+  let totP = p.salud+p.est+p.viaje+p.emer+p.casa+p.auto;
+  let aS=base*p.salud/100, aE=base*p.est/100, aV=base*p.viaje/100, aEm=base*p.emer/100, aC=base*p.casa/100, aA=base*p.auto/100;
+  let totAh = aS+aE+aV+aEm+aC+aA+famDir;
+  sSalud.textContent="S/ "+aS.toFixed(2); sEst.textContent="S/ "+aE.toFixed(2); sViaje.textContent="S/ "+aV.toFixed(2);
+  sEmer.textContent="S/ "+aEm.toFixed(2); sCasa.textContent="S/ "+aC.toFixed(2); sAuto.textContent="S/ "+aA.toFixed(2); sFam.textContent="S/ "+famDir.toFixed(2);
+  let fijos = 0, diarios = 0, cats = {};
+  d.mov.forEach((m, i) => {
+    if (m.clase === "Fijo") fijos += m.monto; else diarios += m.monto;
+    cats[m.cat] = (cats[m.cat] || 0) + m.monto;
+    lista.innerHTML += `<li><div><strong style='color:${m.clase==="Fijo"?"#f59e0b":"#a855f7"};'>[${m.clase}]</strong> ${m.det} <span class='badge'>${m.cat}</span><span class='badge'>${m.med}</span><span class='badge'>${m.fecha||""} ${m.hora||""}</span></div><div><strong>S/ ${m.monto.toFixed(2)}</strong> <button type='button' class='btn-x' onclick='delMov(${i})'>X</button></div></li>`;
+  });
+  let neto = bruto - totAh, gast = fijos + diarios, libre = neto - gast;
+  kBruto.textContent="S/ "+bruto.toFixed(2); kAhorro.textContent="S/ "+totAh.toFixed(2); kPct.textContent=totP.toFixed(1)+"% + S/ "+famDir.toFixed(0)+" fam.";
+  kNeto.textContent="S/ "+neto.toFixed(2); kGastado.textContent="S/ "+gast.toFixed(2); kDet.textContent="Fijos: "+fijos.toFixed(0)+" | Diarios: "+diarios.toFixed(0);
+  kFinal.textContent="S/ "+libre.toFixed(2); kFinal.style.color = libre < 0 ? "#ef4444" : "#22c55e";
+  if (bruto === 0) { alerta.style.background="#0f172a"; alerta.style.color="#94a3b8"; alerta.textContent="Registra tu quincena o ingreso para calcular tus ahorros."; }
+  else if (libre < 0) { alerta.style.background="#450a0a"; alerta.style.color="#fca5a5"; alerta.innerHTML=`⚠️ Te faltan <strong>S/ ${Math.abs(libre).toFixed(2)}</strong>. Baja tus % o usa tu Asignación Familiar.`; }
+  else { alerta.style.background="#052e16"; alerta.style.color="#86efac"; alerta.innerHTML=`✅ Separaste <strong>S/ ${totAh.toFixed(2)}</strong> a ahorros y te quedan <strong>S/ ${libre.toFixed(2)}</strong> libres.`; }
+  let maxC = "Sin gastos", maxV = 0;
+  for (let c in cats) if (cats[c] > maxV) { maxV = cats[c]; maxC = c + " (S/ " + maxV.toFixed(2) + ")"; }
+  mayorBox.innerHTML = "🔥 <strong>Mayor gasto:</strong> " + maxC;
+}
+render();
+</script>
+</body>
+</html>
+  let dAnt = db[kAnt];
+  if (!dAnt || dAnt.mov.length === 0) {
+    comparativaBox.style.color = "#94a3b8";
+    comparativaBox.innerHTML = `📊 <strong>Comparativa (${kAnt.replace("-", " ")}):</strong> Aún no hay gastos registrados en el mes anterior para comparar.`;
+  } else {
+    let gastAnt = dAnt.mov.reduce((acc, m) => acc + m.monto, 0);
+    let diff = gast - gastAnt;
+    if (gast === 0) {
+      comparativaBox.style.color = "#94a3b8";
+      comparativaBox.innerHTML = `📊 <strong>Mes anterior (${kAnt.replace("-", " ")}):</strong> Gastaste <strong>S/ ${gastAnt.toFixed(2)}</strong>. Aún no registras gastos este mes.`;
+    } else if (diff < 0) {
+      comparativaBox.style.color = "#86efac";
+      comparativaBox.innerHTML = `📉 <strong>¡Vas excelente!</strong> Llevas gastando <strong>S/ ${Math.abs(diff).toFixed(2)} menos</strong> que en ${kAnt.replace("-", " ")} (S/ ${gastAnt.toFixed(2)}).`;
+    } else if (diff > 0) {
+      comparativaBox.style.color = "#fca5a5";
+      comparativaBox.innerHTML = `📈 <strong>¡Ojo! Estás gastando de más:</strong> Llevas <strong>S/ ${diff.toFixed(2)} más</strong> que en ${kAnt.replace("-", " ")} (S/ ${gastAnt.toFixed(2)}).`;
+    } else {
+      comparativaBox.style.color = "#38bdf8";
+      comparativaBox.innerHTML = `⚖️ <strong>Empate exacto:</strong> Has gastado exactamente lo mismo que en ${kAnt.replace("-", " ")} (S/ ${gastAnt.toFixed(2)}).`;
+    }
+  }
+}
+render();
+</script>
+</body>
+</html>
