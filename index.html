@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dashboard Financiero Personal</title>
-<script src="https://jsdelivr.net"></script>
+<script>document.write('<scr'+'ipt src="https://jsdelivr.net' + 'npm/chart.js"></scr'+'ipt>');</script>
 <style>
 body { background:#0f172a; color:#f8fafc; font-family:Arial,sans-serif; margin:0; padding:20px; }
 .dashboard { max-width:1120px; margin:0 auto; }
@@ -128,6 +128,7 @@ li { background:#0f172a; padding:9px 11px; border-radius:8px; margin-bottom:7px;
       <button type="button" style="background:#22c55e;color:#0f172a;" onclick="addGasto('Diario')">- Registrar Diario</button>
     </div>
   </div>
+
   <div class="grid2">
     <div class="panel">
       <h2 style="color:#10b981;">Distribución de Ahorros y Alcancías</h2>
@@ -175,10 +176,7 @@ function configurarPerfil() {
   let n = prompt("Escribe tu nombre para personalizar tu Dashboard:", perfil.nombre);
   if (n !== null) { perfil.nombre = n.trim(); savePerfil(); }
 }
-function cambiarMoneda() {
-  perfil.moneda = monedaActual.value;
-  savePerfil();
-}
+function cambiarMoneda() { perfil.moneda = monedaActual.value; savePerfil(); }
 function configurarPin() {
   if (perfil.pin) {
     let op = prompt("Tu cuenta tiene PIN activo.\n1 = Cambiar PIN\n2 = Quitar PIN\n3 = Bloquear pantalla ahora", "3");
@@ -333,7 +331,6 @@ function render() {
   let totAh = aS+aE+aV+aEm+aC+aA+famDir;
   sSalud.textContent=`${m} ${aS.toFixed(2)}`; sEst.textContent=`${m} ${aE.toFixed(2)}`; sViaje.textContent=`${m} ${aV.toFixed(2)}`;
   sEmer.textContent=`${m} ${aEm.toFixed(2)}`; sCasa.textContent=`${m} ${aC.toFixed(2)}`; sAuto.textContent=`${m} ${aA.toFixed(2)}`; sFam.textContent=`${m} ${famDir.toFixed(2)}`;
-
   let fijos = 0, diarios = 0, cats = {}, maxM = null, hoyF = ahoraMismo().fecha, gastHoy = 0;
   d.mov.forEach((mov, i) => {
     if (mov.clase === "Fijo") fijos += mov.monto; else { diarios += mov.monto; if (mov.fecha === hoyF) gastHoy += mov.monto; }
@@ -349,6 +346,7 @@ function render() {
     else if (pctT >= 80) { barraTope.style.background = "#f59e0b"; infoTope.innerHTML = `<span style="color:#fde047;">⚠️ <strong>Cerca del tope:</strong> ${m} ${gastHoy.toFixed(2)} / ${m} ${topeDiario.toFixed(2)}</span>`; }
     else { barraTope.style.background = "#22c55e"; infoTope.innerHTML = `<span style="color:#86efac;">✅ <strong>Hoy llevas:</strong> ${m} ${gastHoy.toFixed(2)} / ${m} ${topeDiario.toFixed(2)}</span>`; }
   } else { barraTope.style.width = "0%"; infoTope.textContent = "Define un tope para controlar tus gastos de hoy."; }
+
   let neto = bruto - totAh, gast = fijos + diarios, libre = neto - gast;
   kBruto.textContent=`${m} ${bruto.toFixed(2)}`; kAhorro.textContent=`${m} ${totAh.toFixed(2)}`; kPct.textContent=`${totP.toFixed(1)}% + ${m} ${famDir.toFixed(0)} fam.`;
   kNeto.textContent=`${m} ${neto.toFixed(2)}`; kGastado.textContent=`${m} ${gast.toFixed(2)}`; kDet.textContent=`Fijos: ${fijos.toFixed(0)} | Diarios: ${diarios.toFixed(0)}`;
@@ -389,7 +387,7 @@ function actualizarGraficos(bruto, ahorro, gastado, libre, cats) {
 
   if (chartCat) chartCat.destroy();
   let etiquetas = Object.keys(cats), valores = Object.values(cats);
-  if (etiquetas.length === 0) { etiquetas = ["Sin gastos"]; valores =; }
+  if (etiquetas.length === 0) { etiquetas = ["Sin gastos"]; valores = Array.of(1); }
   chartCat = new Chart(document.getElementById("grafCategorias"), {
     type: "doughnut",
     data: {
