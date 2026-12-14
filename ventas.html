@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controla tus Finanzas | Dashboard Financiero Personal</title>
+<style>
+body { background:#0f172a; color:#f8fafc; font-family:Arial,sans-serif; margin:0; padding:0; line-height:1.6; }
+.contenedor { max-width:960px; margin:0 auto; padding:24px 20px; }
+header { text-align:center; padding:50px 20px 30px; background:linear-gradient(180deg, #1e293b 0%, #0f172a 100%); border-bottom:1px solid #1e293b; }
+.etiqueta { background:#0284c7; color:white; padding:5px 14px; border-radius:20px; font-size:12px; font-weight:bold; display:inline-block; margin-bottom:14px; }
+h1 { font-size:32px; color:#38bdf8; margin:0 0 12px; line-height:1.2; }
+.subtitulo { font-size:16px; color:#cbd5e1; max-width:650px; margin:0 auto 28px; }
+.botones-hero { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+.btn-wsp { background:#22c55e; color:#052e16; padding:14px 24px; border-radius:10px; text-decoration:none; font-weight:bold; font-size:15px; display:inline-block; box-shadow:0 4px 15px rgba(34,197,94,0.3); }
+.btn-demo { background:#334155; color:#f8fafc; padding:14px 24px; border-radius:10px; text-decoration:none; font-weight:bold; font-size:15px; display:inline-block; }
+.beneficios { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin:30px 0; }
+.card { background:#1e293b; padding:20px; border-radius:14px; border-top:3px solid #38bdf8; }
+.card h3 { margin-top:0; font-size:16px; color:#38bdf8; }
+.card p { font-size:13px; color:#cbd5e1; margin-bottom:0; }
+.precio-box { background:#1e293b; border:2px solid #22c55e; border-radius:16px; padding:30px 20px; text-align:center; max-width:460px; margin:40px auto; }
+.precio { font-size:38px; font-weight:bold; color:#22c55e; margin:10px 0; }
+.lista-check { list-style:none; padding:0; text-align:left; max-width:340px; margin:20px auto; font-size:14px; }
+.lista-check li { margin-bottom:10px; color:#e2e8f0; }
+footer { text-align:center; padding:25px; font-size:12px; color:#64748b; border-top:1px solid #1e293b; }
+</style>
+</head>
+<body>
+<header>
+  <div class="contenedor">
+    <span class="etiqueta">🚀 SIN MENSUALIDADES • 100% PRIVADO</span>
+    <h1>Toma el control total de tu sueldo y multiplica tus ahorros</h1>
+    <p class="subtitulo">Olvídate de hojas de Excel complicadas. Separa tus metas automáticamente, controla tu tope de gasto diario y visualiza a dónde va tu dinero desde tu celular o PC.</p>
+    <div class="botones-hero">
+      <a id="linkWsp1" href="#" target="_blank" class="btn-wsp">💬 Comprar acceso por WhatsApp</a>
+      <a href="index.html" class="btn-demo">👁️ Ver Demo en Vivo</a>
+    </div>
+  </div>
+</header>
+
+<div class="contenedor">
+  <h2 style="text-align:center;color:#f8fafc;margin-top:20px;">¿Por qué este sistema es diferente?</h2>
+  <div class="beneficios">
+    <div class="card">
+      <h3>🔒 Privacidad Bancaria con PIN</h3>
+      <p>Tus montos nunca viajan a servidores externos. Todo se guarda en tu propio dispositivo y puedes protegerlo con clave PIN de 4 dígitos.</p>
+    </div>
+    <div class="card">
+      <h3>💰 Ahorro Automático por Metas</h3>
+      <p>Cada vez que registras tu quincena, el sistema separa al instante tus porcentajes para Salud, Estudios, Casa, Auto, Viajes y Emergencias.</p>
+    </div>
+    <div class="card">
+      <h3>🎯 Alerta de Tope Diario</h3>
+      <p>Fija un límite máximo de gasto por día. Una barra inteligente te avisa antes de que te excedas con gastos hormiga.</p>
+    </div>
+    <div class="card">
+      <h3>📊 Gráficos y Reportes Excel</h3>
+      <p>Visualiza tu balance en barras y tus categorías en gráfico de dona. Descarga todo tu historial en Excel (.csv) con un clic.</p>
+    </div>
+    <div class="card">
+      <h3>🌎 Multimoneda y Personalizable</h3>
+      <p>Configura tu nombre en el panel y elige tu moneda local (Soles S/, Dólares $, Euros €, Pesos MX$ o COP).</p>
+    </div>
+    <div class="card">
+      <h3>📱 Instalable en Celular y PC</h3>
+      <p>Úsalo desde cualquier navegador o agrégalo como app a la pantalla de inicio de tu Android o iPhone. Funciona incluso sin internet.</p>
+    </div>
+  </div>
+
+  <div class="precio-box">
+    <span class="etiqueta" style="background:#15803d;">OFERTA DE LANZAMIENTO</span>
+    <h2 style="margin:5px 0;color:#f8fafc;">Licencia Personal Vitalicia</h2>
+    <div class="precio">S/ 29 <span style="font-size:14px;color:#94a3b8;font-weight:normal;">/ pago único</span></div>
+    <ul class="lista-check">
+      <li>✅ Acceso ilimitado de por vida (sin suscripciones)</li>
+      <li>✅ Uso en celular, tablet y computadora</li>
+      <li>✅ Copias de seguridad y exportación a Excel</li>
+      <li>✅ Soporte personalizado por WhatsApp</li>
+    </ul>
+    <a id="linkWsp2" href="#" target="_blank" class="btn-wsp" style="width:100%;box-sizing:border-box;">📲 Quiero mi Dashboard ahora</a>
+  </div>
+</div>
+
+<footer>
+  Desarrollado por <strong>Jhon</strong> • Sistema de Gestión Financiera Personal
+</footer>
+
+<script>
+// Cambia este número por tu WhatsApp real con código de país (51 para Perú + tus 9 dígitos)
+const MI_WHATSAPP = "51999315226";
+const MENSAJE = encodeURIComponent("Hola Jhon, vengo de tu página web y quiero adquirir el Dashboard Financiero Personal.");
+const urlFinal = "https://wa.me" + MI_WHATSAPP + "?text=" + MENSAJE;
+
+document.getElementById("linkWsp1").href = urlFinal;
+document.getElementById("linkWsp2").href = urlFinal;
+</script>
+</body>
+</html>
