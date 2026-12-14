@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dashboard Financiero Personal</title>
-<script>document.write('<scr'+'ipt src="https://jsdelivr.net' + 'npm/chart.js"></scr'+'ipt>');</script>
 <style>
 body { background:#0f172a; color:#f8fafc; font-family:Arial,sans-serif; margin:0; padding:20px; }
 .dashboard { max-width:1120px; margin:0 auto; }
@@ -41,7 +40,7 @@ li { background:#0f172a; padding:9px 11px; border-radius:8px; margin-bottom:7px;
 .barra-fill { height:100%; background:#22c55e; transition:width 0.3s; }
 .comp-box { background:#0f172a; padding:9px; border-radius:8px; margin-bottom:9px; font-size:12px; line-height:1.4; }
 .grid-graficos { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; margin-top:16px; }
-.caja-canvas { position:relative; height:240px; width:100%; }
+.caja-canvas { position:relative; height:235px; width:100%; }
 </style>
 </head>
 <body>
@@ -167,7 +166,6 @@ const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto"
 let db = JSON.parse(localStorage.getItem("finanzasHistoricoJhon")) || {};
 let topeDiario = parseFloat(localStorage.getItem("topeDiarioJhon")) || 0;
 let perfil = JSON.parse(localStorage.getItem("perfilFinanzasApp")) || { nombre: "", moneda: "S/", pin: "" };
-let chartBal = null, chartCat = null;
 
 function mon() { return perfil.moneda || "S/"; }
 function savePerfil() { localStorage.setItem("perfilFinanzasApp", JSON.stringify(perfil)); render(); }
@@ -331,6 +329,7 @@ function render() {
   let totAh = aS+aE+aV+aEm+aC+aA+famDir;
   sSalud.textContent=`${m} ${aS.toFixed(2)}`; sEst.textContent=`${m} ${aE.toFixed(2)}`; sViaje.textContent=`${m} ${aV.toFixed(2)}`;
   sEmer.textContent=`${m} ${aEm.toFixed(2)}`; sCasa.textContent=`${m} ${aC.toFixed(2)}`; sAuto.textContent=`${m} ${aA.toFixed(2)}`; sFam.textContent=`${m} ${famDir.toFixed(2)}`;
+
   let fijos = 0, diarios = 0, cats = {}, maxM = null, hoyF = ahoraMismo().fecha, gastHoy = 0;
   d.mov.forEach((mov, i) => {
     if (mov.clase === "Fijo") fijos += mov.monto; else { diarios += mov.monto; if (mov.fecha === hoyF) gastHoy += mov.monto; }
@@ -372,32 +371,82 @@ function render() {
 
   actualizarGraficos(bruto, totAh, gast, Math.max(libre, 0), cats);
 }
-
 function actualizarGraficos(bruto, ahorro, gastado, libre, cats) {
-  if (typeof Chart === "undefined") return;
-  if (chartBal) chartBal.destroy();
-  chartBal = new Chart(document.getElementById("grafBalance"), {
-    type: "bar",
-    data: {
-      labels: ["Ingresos", "Ahorros", "Gastado", "Saldo Libre"],
-      datasets: [{ label: mon(), data: [bruto, ahorro, gastado, libre], backgroundColor: ["#38bdf8", "#10b981", "#f97316", "#22c55e"], borderRadius: 6 }]
-    },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#cbd5e1" } }, y: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } } } }
+  let c1 = document.getElementById("grafBalance");
+  c1.width = c1.parentElement.clientWidth || 400;
+  c1.height = 230;
+  let ctx1 = c1.getContext("2d");
+  ctx1.clearRect(0, 0, c1.width, c1.height);
+
+  let datos = [bruto, ahorro, gastado, libre];
+  let nombres = ["Ingresos", "Ahorros", "Gastado", "Libre"];
+  let colores = ["#38bdf8", "#10b981", "#f97316", "#22c55e"];
+  let maxVal = Math.max(...datos, 10);
+  let anchoBarra = Math.min(55, (c1.width - 80) / 4);
+  let espacio = (c1.width - 40) / 4;
+
+  datos.forEach((val, idx) => {
+    let alto = (val / maxVal) * 150;
+    let x = 20 + idx * espacio + (espacio - anchoBarra) / 2;
+    let y = 185 - alto;
+    ctx1.fillStyle = colores[idx];
+    ctx1.fillRect(x, y, anchoBarra, alto);
+    ctx1.fillStyle = "#f8fafc";
+    ctx1.font = "bold 11px Arial";
+    ctx1.textAlign = "center";
+    ctx1.fillText(mon() + " " + val.toFixed(0), x + anchoBarra / 2, y - 6);
+    ctx1.fillStyle = "#94a3b8";
+    ctx1.fillText(nombres[idx], x + anchoBarra / 2, 205);
   });
 
-  if (chartCat) chartCat.destroy();
-  let etiquetas = Object.keys(cats), valores = Object.values(cats);
-  if (etiquetas.length === 0) { etiquetas = ["Sin gastos"]; valores = Array.of(1); }
-  chartCat = new Chart(document.getElementById("grafCategorias"), {
-    type: "doughnut",
-    data: {
-      labels: etiquetas,
-      datasets: [{ data: valores, backgroundColor: Object.keys(cats).length === 0 ? ["#334155"] : ["#f59e0b", "#ef4444", "#a855f7", "#38bdf8", "#10b981", "#ec4899", "#eab308"], borderWidth: 0 }]
-    },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right", labels: { color: "#cbd5e1", font: { size: 11 } } } } }
-  });
+  let c2 = document.getElementById("grafCategorias");
+  c2.width = c2.parentElement.clientWidth || 400;
+  c2.height = 230;
+  let ctx2 = c2.getContext("2d");
+  ctx2.clearRect(0, 0, c2.width, c2.height);
+
+  let etq = Object.keys(cats), vals = Object.values(cats);
+  let pal = ["#f59e0b", "#ef4444", "#a855f7", "#38bdf8", "#10b981", "#ec4899", "#eab308"];
+  let total = vals.reduce((a, b) => a + b, 0);
+  let cx = 95, cy = 115, radio = 75;
+
+  if (total === 0) {
+    ctx2.beginPath();
+    ctx2.arc(cx, cy, radio, 0, Math.PI * 2);
+    ctx2.fillStyle = "#334155";
+    ctx2.fill();
+    ctx2.fillStyle = "#94a3b8";
+    ctx2.font = "12px Arial";
+    ctx2.fillText("Sin gastos aún", 195, 120);
+  } else {
+    let angInicio = -Math.PI / 2;
+    vals.forEach((v, idx) => {
+      let angulo = (v / total) * Math.PI * 2;
+      ctx2.beginPath();
+      ctx2.moveTo(cx, cy);
+      ctx2.arc(cx, cy, radio, angInicio, angInicio + angulo);
+      ctx2.closePath();
+      ctx2.fillStyle = pal[idx % pal.length];
+      ctx2.fill();
+      angInicio += angulo;
+
+      let ly = 35 + idx * 24;
+      ctx2.fillStyle = pal[idx % pal.length];
+      ctx2.fillRect(190, ly - 10, 12, 12);
+      ctx2.fillStyle = "#f8fafc";
+      ctx2.font = "12px Arial";
+      ctx2.textAlign = "left";
+      let pct = ((v / total) * 100).toFixed(0);
+      ctx2.fillText(`${etq[idx]} (${pct}% - ${mon()} ${v.toFixed(0)})`, 208, ly);
+    });
+    ctx2.beginPath();
+    ctx2.arc(cx, cy, 40, 0, Math.PI * 2);
+    ctx2.fillStyle = "#1e293b";
+    ctx2.fill();
+  }
 }
 
+window.addEventListener("resize", render);
 iniciarBloqueoPin();
 render();
 </script>
