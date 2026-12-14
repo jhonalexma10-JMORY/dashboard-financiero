@@ -2,7 +2,7 @@
 
 Aplicación web interactiva y **100 % privada** para gestionar ingresos, automatizar ahorros por metas, controlar topes de gastos diarios y visualizar balances financieros en tiempo real.
 
-🔗 **Pruébalo en vivo aquí:** `https://github.io`
+🔗 **Pruébalo en vivo aquí:** https://jhonalexma10-jmory.github.io/dashboard-financiero/
 
 ---
 
