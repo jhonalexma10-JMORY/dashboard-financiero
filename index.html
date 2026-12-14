@@ -2,7 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>Dashboard Financiero - Jhon</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Financiero Personal</title>
+<script src="https://jsdelivr.net"></script>
 <style>
 body { background:#0f172a; color:#f8fafc; font-family:Arial,sans-serif; margin:0; padding:20px; }
 .dashboard { max-width:1120px; margin:0 auto; }
@@ -38,29 +40,48 @@ li { background:#0f172a; padding:9px 11px; border-radius:8px; margin-bottom:7px;
 .barra-bg { background:#334155; height:7px; border-radius:4px; overflow:hidden; margin-bottom:5px; }
 .barra-fill { height:100%; background:#22c55e; transition:width 0.3s; }
 .comp-box { background:#0f172a; padding:9px; border-radius:8px; margin-bottom:9px; font-size:12px; line-height:1.4; }
-
+.grid-graficos { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:14px; margin-top:16px; }
+.caja-canvas { position:relative; height:240px; width:100%; }
 </style>
 </head>
 <body>
+<div id="pantallaPin" style="display:none;position:fixed;inset:0;background:#0f172a;z-index:999;justify-content:center;align-items:center;padding:20px;">
+  <div style="background:#1e293b;padding:28px;border-radius:16px;max-width:340px;width:100%;text-align:center;border:1px solid #334155;">
+    <h2 style="color:#38bdf8;margin-top:0;">🔒 Acceso Privado</h2>
+    <p id="txtPinUsuario" style="font-size:13px;color:#94a3b8;">Ingresa tu PIN de 4 dígitos para ver tus finanzas.</p>
+    <input type="password" id="inputPinAcceso" maxlength="4" placeholder="••••" style="text-align:center;font-size:22px;letter-spacing:8px;">
+    <button type="button" style="background:#38bdf8;color:#0f172a;" onclick="verificarPin()">Desbloquear</button>
+  </div>
+</div>
+
 <div class="dashboard">
   <div class="cabecera">
-    <h1>Dashboard Financiero Personal</h1>
+    <div>
+      <h1 id="tituloApp">Dashboard Financiero Personal</h1>
+      <small style="color:#94a3b8;font-size:11px;">🔒 100% Privado: tus datos se guardan solo en este dispositivo</small>
+    </div>
     <div class="controles-top">
-      <select id="anioActual" onchange="render()" style="width:90px;margin:0;">
+      <button type="button" class="btn-top" onclick="configurarPerfil()">👤 <span id="lblUsuario">Mi Perfil</span></button>
+      <button type="button" class="btn-top" onclick="configurarPin()">🔒 PIN</button>
+      <select id="monedaActual" onchange="cambiarMoneda()" style="width:72px;margin:0;">
+        <option value="S/">S/</option><option value="$">$</option><option value="€">€</option><option value="MX$">MX$</option><option value="COP">COP</option>
+      </select>
+      <select id="anioActual" onchange="render()" style="width:85px;margin:0;">
         <option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option>
       </select>
-      <select id="mesActual" onchange="render()" style="width:125px;margin:0;">
+      <select id="mesActual" onchange="render()" style="width:120px;margin:0;">
         <option value="Enero">Enero</option><option value="Febrero">Febrero</option><option value="Marzo">Marzo</option>
         <option value="Abril">Abril</option><option value="Mayo">Mayo</option><option value="Junio">Junio</option>
         <option value="Julio">Julio</option><option value="Agosto">Agosto</option><option value="Septiembre">Septiembre</option>
         <option value="Octubre">Octubre</option><option value="Noviembre">Noviembre</option><option value="Diciembre" selected>Diciembre</option>
       </select>
-      <button type="button" class="btn-excel" onclick="descargarExcel()">📊 Descargar Excel</button>
+      <button type="button" class="btn-excel" onclick="descargarExcel()">📊 Excel</button>
       <button type="button" class="btn-top" onclick="exportarRespaldo()">💾 Respaldo</button>
       <button type="button" class="btn-top" onclick="document.getElementById('archivoImport').click()">📂 Cargar</button>
       <input type="file" id="archivoImport" accept=".json" style="display:none;" onchange="importarRespaldo(event)">
     </div>
   </div>
+
   <div class="kpis">
     <div class="kpi" style="border-color:#38bdf8;"><span>1. Ingreso Bruto</span><strong id="kBruto" style="color:#38bdf8;">S/ 0.00</strong><small>Total recibido</small></div>
     <div class="kpi" style="border-color:#10b981;"><span>2. Ahorro Separado</span><strong id="kAhorro" style="color:#10b981;">S/ 0.00</strong><small id="kPct">0% + directos</small></div>
@@ -68,7 +89,6 @@ li { background:#0f172a; padding:9px 11px; border-radius:8px; margin-bottom:7px;
     <div class="kpi" style="border-color:#f97316;"><span>4. Fijos + Diarios</span><strong id="kGastado" style="color:#f97316;">S/ 0.00</strong><small id="kDet">Fijos: 0 | Diarios: 0</small></div>
     <div class="kpi" style="border-color:#22c55e;"><span>5. Saldo Libre Final</span><strong id="kFinal" style="color:#22c55e;">S/ 0.00</strong><small>Lo que queda hoy</small></div>
   </div>
-
   <div class="grid3">
     <div class="panel">
       <h2 style="color:#38bdf8;">1. Registrar Ingreso</h2>
@@ -79,48 +99,118 @@ li { background:#0f172a; padding:9px 11px; border-radius:8px; margin-bottom:7px;
         <option value="Extra">Extra</option>
         <option value="Beneficios">Beneficios</option>
       </select>
-      <input type="number" id="mIng" placeholder="Monto S/">
+      <input type="number" id="mIng" placeholder="Monto">
       <button type="button" style="background:#38bdf8;color:#0f172a;" onclick="addIng()">+ Sumar Ingreso</button>
     </div>
+
     <div class="panel">
       <h2 style="color:#f59e0b;">2. Registrar Gasto Fijo</h2>
       <select id="cFijo"><option value="Alquiler">Alquiler</option><option value="Luz">Luz</option><option value="Agua">Agua</option><option value="Internet">Internet</option><option value="Pago de celulares">Pago de celulares</option><option value="Mantenimiento">Mantenimiento</option><option value="Salud">Salud</option></select>
       <select id="medFijo"><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option><option value="Yape">Yape</option><option value="Plin">Plin</option><option value="Efectivo">Efectivo</option></select>
-      <input type="number" id="mFijo" placeholder="Monto fijo S/">
+      <input type="number" id="mFijo" placeholder="Monto fijo">
       <button type="button" style="background:#f59e0b;color:#0f172a;" onclick="addGasto('Fijo')">- Registrar Fijo</button>
     </div>
+
     <div class="panel">
       <h2 style="color:#22c55e;">3. Registrar Gasto Diario</h2>
+      <div class="tope-box">
+        <div class="tope-fila">
+          <span style="color:#94a3b8;">🎯 Tope diario:</span>
+          <input type="number" id="topeDiarioInput" placeholder="Ej. 40" onchange="updTope()">
+        </div>
+        <div class="barra-bg"><div id="barraTope" class="barra-fill" style="width:0%;"></div></div>
+        <div id="infoTope" style="font-size:11px;color:#cbd5e1;">Define un monto tope para controlar tus gastos de hoy.</div>
+      </div>
       <select id="cDiario"><option value="Comida">Comida</option><option value="Gastos de mercado">Gastos de mercado</option><option value="Ropa">Ropa</option><option value="Diversión">Diversión</option><option value="Viajes">Viajes</option></select>
       <select id="medDiario"><option value="Yape">Yape</option><option value="Plin">Plin</option><option value="Efectivo">Efectivo</option><option value="Tarjeta">Tarjeta</option><option value="Transferencia">Transferencia</option></select>
       <input type="text" id="dDiario" placeholder="Detalle (ej. Mercado)">
-      <input type="number" id="mDiario" placeholder="Monto diario S/">
+      <input type="number" id="mDiario" placeholder="Monto diario">
       <button type="button" style="background:#22c55e;color:#0f172a;" onclick="addGasto('Diario')">- Registrar Diario</button>
     </div>
   </div>
   <div class="grid2">
     <div class="panel">
       <h2 style="color:#10b981;">Distribución de Ahorros y Alcancías</h2>
-      <div class="fila-meta"><span>🏥 Fondo Salud</span><div class="caja-pct"><input type="number" id="pSalud" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sSalud" style="text-align:right;color:#10b981;">S/ 0.00</strong></div>
-      <div class="fila-meta"><span>🎓 Estudios</span><div class="caja-pct"><input type="number" id="pEst" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sEst" style="text-align:right;color:#10b981;">S/ 0.00</strong></div>
-      <div class="fila-meta"><span>✈️ Viajes</span><div class="caja-pct"><input type="number" id="pViaje" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sViaje" style="text-align:right;color:#10b981;">S/ 0.00</strong></div>
-      <div class="fila-meta"><span>🚨 Emergencias</span><div class="caja-pct"><input type="number" id="pEmer" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sEmer" style="text-align:right;color:#10b981;">S/ 0.00</strong></div>
-      <div class="fila-meta"><span>🏠 Compra de Casa</span><div class="caja-pct"><input type="number" id="pCasa" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sCasa" style="text-align:right;color:#10b981;">S/ 0.00</strong></div>
-      <div class="fila-meta"><span>🚗 Compra de Auto</span><div class="caja-pct"><input type="number" id="pAuto" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sAuto" style="text-align:right;color:#10b981;">S/ 0.00</strong></div>
-      <div class="fila-meta"><span>👨‍👩‍👧‍👦 Asignación Familiar</span><div class="etq-directo">Directo 100%</div><strong id="sFam" style="text-align:right;color:#38bdf8;">S/ 0.00</strong></div>
+      <div class="fila-meta"><span>🏥 Fondo Salud</span><div class="caja-pct"><input type="number" id="pSalud" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sSalud" style="text-align:right;color:#10b981;">0.00</strong></div>
+      <div class="fila-meta"><span>🎓 Estudios</span><div class="caja-pct"><input type="number" id="pEst" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sEst" style="text-align:right;color:#10b981;">0.00</strong></div>
+      <div class="fila-meta"><span>✈️ Viajes</span><div class="caja-pct"><input type="number" id="pViaje" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sViaje" style="text-align:right;color:#10b981;">0.00</strong></div>
+      <div class="fila-meta"><span>🚨 Emergencias</span><div class="caja-pct"><input type="number" id="pEmer" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sEmer" style="text-align:right;color:#10b981;">0.00</strong></div>
+      <div class="fila-meta"><span>🏠 Compra de Casa</span><div class="caja-pct"><input type="number" id="pCasa" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sCasa" style="text-align:right;color:#10b981;">0.00</strong></div>
+      <div class="fila-meta"><span>🚗 Compra de Auto</span><div class="caja-pct"><input type="number" id="pAuto" step="0.5" onchange="updPct()"><span>%</span></div><strong id="sAuto" style="text-align:right;color:#10b981;">0.00</strong></div>
+      <div class="fila-meta"><span>👨‍👩‍👧‍👦 Asignación Familiar</span><div class="etq-directo">Directo 100%</div><strong id="sFam" style="text-align:right;color:#38bdf8;">0.00</strong></div>
       <div id="alerta" class="alerta"></div>
     </div>
+
     <div class="panel">
-      <h2 style="color:#94a3b8;">Historial del Mes y Mayor Fuga</h2>
-      <div id="mayorBox" style="background:#0f172a;padding:9px;border-radius:8px;margin-bottom:9px;font-size:12px;color:#fbbf24;"></div>
+      <h2 style="color:#94a3b8;">Historial del Mes, Mayor Fuga y Comparativa</h2>
+      <div id="mayorBox" class="comp-box" style="color:#fbbf24;"></div>
+      <div id="comparativaBox" class="comp-box"></div>
       <ul id="lista"></ul>
       <button type="button" onclick="resetMes()" style="background:transparent;color:#94a3b8;font-size:11px;margin-top:8px;text-decoration:underline;">Borrar mes (requiere confirmación)</button>
     </div>
   </div>
+
+  <div class="grid-graficos">
+    <div class="panel">
+      <h2 style="color:#38bdf8;">📊 Balance General del Mes</h2>
+      <div class="caja-canvas"><canvas id="grafBalance"></canvas></div>
+    </div>
+    <div class="panel">
+      <h2 style="color:#f59e0b;">🍩 Gastos por Categoría</h2>
+      <div class="caja-canvas"><canvas id="grafCategorias"></canvas></div>
+    </div>
+  </div>
 </div>
 <script>
+const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 let db = JSON.parse(localStorage.getItem("finanzasHistoricoJhon")) || {};
+let topeDiario = parseFloat(localStorage.getItem("topeDiarioJhon")) || 0;
+let perfil = JSON.parse(localStorage.getItem("perfilFinanzasApp")) || { nombre: "", moneda: "S/", pin: "" };
+let chartBal = null, chartCat = null;
+
+function mon() { return perfil.moneda || "S/"; }
+function savePerfil() { localStorage.setItem("perfilFinanzasApp", JSON.stringify(perfil)); render(); }
+
+function configurarPerfil() {
+  let n = prompt("Escribe tu nombre para personalizar tu Dashboard:", perfil.nombre);
+  if (n !== null) { perfil.nombre = n.trim(); savePerfil(); }
+}
+function cambiarMoneda() {
+  perfil.moneda = monedaActual.value;
+  savePerfil();
+}
+function configurarPin() {
+  if (perfil.pin) {
+    let op = prompt("Tu cuenta tiene PIN activo.\n1 = Cambiar PIN\n2 = Quitar PIN\n3 = Bloquear pantalla ahora", "3");
+    if (op === "1") {
+      let nuevo = prompt("Ingresa tu nuevo PIN de 4 números:");
+      if (nuevo && /^\d{4}$/.test(nuevo.trim())) { perfil.pin = nuevo.trim(); savePerfil(); alert("✅ PIN actualizado."); }
+      else if (nuevo !== null) alert("El PIN debe tener exactamente 4 números.");
+    } else if (op === "2") {
+      if (confirm("¿Seguro que deseas quitar el PIN de seguridad?")) { perfil.pin = ""; savePerfil(); alert("🔓 PIN eliminado."); }
+    } else if (op === "3") { iniciarBloqueoPin(); }
+  } else {
+    let nuevo = prompt("Crea un PIN de 4 números para proteger tu privacidad (ej. 1234):");
+    if (nuevo && /^\d{4}$/.test(nuevo.trim())) { perfil.pin = nuevo.trim(); savePerfil(); alert("🔒 PIN activado. Se pedirá cada vez que abras la app."); }
+    else if (nuevo !== null) alert("El PIN debe tener exactamente 4 números.");
+  }
+}
+function iniciarBloqueoPin() {
+  if (!perfil.pin) return;
+  txtPinUsuario.textContent = perfil.nombre ? `Hola ${perfil.nombre}, ingresa tu PIN de 4 dígitos:` : "Ingresa tu PIN de 4 dígitos para ver tus finanzas:";
+  inputPinAcceso.value = "";
+  pantallaPin.style.display = "flex";
+}
+function verificarPin() {
+  if (inputPinAcceso.value === perfil.pin) { pantallaPin.style.display = "none"; }
+  else { alert("❌ PIN incorrecto."); inputPinAcceso.value = ""; }
+}
 function clavePeriodo() { return document.getElementById("anioActual").value + "-" + document.getElementById("mesActual").value; }
+function claveMesAnterior() {
+  let anio = parseInt(document.getElementById("anioActual").value);
+  let idx = MESES.indexOf(document.getElementById("mesActual").value);
+  return idx === 0 ? (anio - 1) + "-Diciembre" : anio + "-" + MESES[idx - 1];
+}
 function ahoraMismo() {
   let hoy = new Date();
   return {
@@ -134,8 +224,14 @@ function getMes() {
   return db[k];
 }
 function save() { localStorage.setItem("finanzasHistoricoJhon", JSON.stringify(db)); render(); }
+function updTope() {
+  let v = parseFloat(topeDiarioInput.value);
+  topeDiario = isNaN(v) || v < 0 ? 0 : v;
+  localStorage.setItem("topeDiarioJhon", topeDiario);
+  render();
+}
 function descargarExcel() {
-  let filas = ["\uFEFFPeriodo;Fecha;Hora;Tipo de Movimiento;Categoria;Detalle;Medio de Pago;Monto (S/)"];
+  let filas = [`\uFEFFPeriodo;Fecha;Hora;Tipo de Movimiento;Categoria;Detalle;Medio de Pago;Monto (${mon()})`];
   for (let p in db) {
     let d = db[p], base = 0, fam = 0;
     d.ing.forEach(i => {
@@ -147,21 +243,30 @@ function descargarExcel() {
     let ah = ((base * totP) / 100) + fam;
     if (ah > 0) filas.push(`${p};Cierre Mes;-;Ahorro Reservado;Metas (${totP}%) + Fam.;Salud/Est/Viaje/Emerg/Casa/Auto/Fam;Alcancía;${ah.toFixed(2)}`);
   }
+  let nomArchivo = (perfil.nombre || "Personal").replace(/\s+/g, "_");
   let a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([filas.join("\n")], { type: "text/csv;charset=utf-8;" }));
-  a.download = "Historial_Financiero_Jhon.csv";
-  a.click();
+  a.download = `Historial_Financiero_${nomArchivo}.csv`; a.click();
 }
 function exportarRespaldo() {
+  let nomArchivo = (perfil.nombre || "personal").toLowerCase().replace(/\s+/g, "_");
   let a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: "application/json" }));
-  a.download = "respaldo_finanzas_jhon.json";
-  a.click();
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ db, topeDiario, perfil }, null, 2)], { type: "application/json" }));
+  a.download = `respaldo_finanzas_${nomArchivo}.json`; a.click();
 }
 function importarRespaldo(e) {
   let f = e.target.files[0]; if (!f) return;
   let r = new FileReader();
-  r.onload = ev => { try { db = JSON.parse(ev.target.result); save(); alert("✅ Historial restaurado."); } catch { alert("Archivo inválido."); } };
+  r.onload = ev => {
+    try {
+      let data = JSON.parse(ev.target.result);
+      if (data.db) {
+        db = data.db; topeDiario = data.topeDiario || 0; localStorage.setItem("topeDiarioJhon", topeDiario);
+        if (data.perfil) { perfil = data.perfil; localStorage.setItem("perfilFinanzasApp", JSON.stringify(perfil)); }
+      } else { db = data; }
+      save(); alert("✅ Historial restaurado.");
+    } catch { alert("Archivo inválido."); }
+  };
   r.readAsText(f);
 }
 function updPct() {
@@ -187,13 +292,17 @@ function addIng() {
   mIng.value = ""; save();
 }
 function addGasto(clase) {
-  let d = getMes(), t = ahoraMismo();
+  let d = getMes(), t = ahoraMismo(), m = mon();
   if (clase === "Fijo") {
     let v = parseFloat(mFijo.value); if (isNaN(v) || v <= 0) return alert("Monto inválido");
     d.mov.push({ clase:"Fijo", cat:cFijo.value, det:cFijo.value, med:medFijo.value, monto:v, fecha:t.fecha, hora:t.hora });
     mFijo.value = "";
   } else {
     let v = parseFloat(mDiario.value); if (isNaN(v) || v <= 0) return alert("Monto inválido");
+    if (topeDiario > 0) {
+      let gastadoHoy = d.mov.filter(x => x.clase === "Diario" && x.fecha === t.fecha).reduce((acc, x) => acc + x.monto, 0);
+      if (gastadoHoy + v > topeDiario && !confirm(`⚠️ Superarás tu tope diario de ${m} ${topeDiario.toFixed(2)} (sumarás ${m} ${(gastadoHoy + v).toFixed(2)} hoy). ¿Registrar igual?`)) return;
+    }
     d.mov.push({ clase:"Diario", cat:cDiario.value, det:dDiario.value.trim()||cDiario.value, med:medDiario.value, monto:v, fecha:t.fecha, hora:t.hora });
     dDiario.value = ""; mDiario.value = "";
   }
@@ -202,63 +311,96 @@ function addGasto(clase) {
 function delIng(i) { if (confirm("¿Eliminar ingreso?")) { getMes().ing.splice(i, 1); save(); } }
 function delMov(i) { if (confirm("¿Eliminar gasto?")) { getMes().mov.splice(i, 1); save(); } }
 function resetMes() { if (prompt("Escribe BORRAR para limpiar " + clavePeriodo() + ":") === "BORRAR") { delete db[clavePeriodo()]; save(); } }
+
 function render() {
-  let d = getMes(), p = d.pct;
+  let d = getMes(), p = d.pct, m = mon();
+  tituloApp.textContent = perfil.nombre ? `Dashboard Financiero - ${perfil.nombre}` : "Dashboard Financiero Personal";
+  lblUsuario.textContent = perfil.nombre || "Mi Perfil";
+  monedaActual.value = m;
+
   pSalud.value=p.salud; pEst.value=p.est; pViaje.value=p.viaje; pEmer.value=p.emer; pCasa.value=p.casa; pAuto.value=p.auto;
+  topeDiarioInput.value = topeDiario > 0 ? topeDiario : "";
+
   let bruto = 0, base = 0, famDir = 0; lista.innerHTML = "";
   d.ing.forEach((ing, i) => {
     bruto += ing.monto;
     let etq = ing.directoFam ? (famDir += ing.monto, "<span class='badge' style='color:#38bdf8;'>100% Alcancía Fam.</span>") : (ing.aplicaAhorro !== false ? (base += ing.monto, "<span class='badge' style='color:#10b981;'>Con % ahorro</span>") : "<span class='badge' style='color:#eab308;'>100% libre</span>");
-    lista.innerHTML += `<li><div><strong style='color:#38bdf8;'>[Ingreso]</strong> ${ing.tipo}${etq} <span class='badge'>${ing.fecha||""} ${ing.hora||""}</span></div><div><strong style='color:#38bdf8;'>+ S/ ${ing.monto.toFixed(2)}</strong> <button type='button' class='btn-x' onclick='delIng(${i})'>X</button></div></li>`;
+    lista.innerHTML += `<li><div><strong style='color:#38bdf8;'>[Ingreso]</strong> ${ing.tipo}${etq} <span class='badge'>${ing.fecha||""} ${ing.hora||""}</span></div><div><strong style='color:#38bdf8;'>+ ${m} ${ing.monto.toFixed(2)}</strong> <button type='button' class='btn-x' onclick='delIng(${i})'>X</button></div></li>`;
   });
+
   let totP = p.salud+p.est+p.viaje+p.emer+p.casa+p.auto;
   let aS=base*p.salud/100, aE=base*p.est/100, aV=base*p.viaje/100, aEm=base*p.emer/100, aC=base*p.casa/100, aA=base*p.auto/100;
   let totAh = aS+aE+aV+aEm+aC+aA+famDir;
-  sSalud.textContent="S/ "+aS.toFixed(2); sEst.textContent="S/ "+aE.toFixed(2); sViaje.textContent="S/ "+aV.toFixed(2);
-  sEmer.textContent="S/ "+aEm.toFixed(2); sCasa.textContent="S/ "+aC.toFixed(2); sAuto.textContent="S/ "+aA.toFixed(2); sFam.textContent="S/ "+famDir.toFixed(2);
-  let fijos = 0, diarios = 0, cats = {};
-  d.mov.forEach((m, i) => {
-    if (m.clase === "Fijo") fijos += m.monto; else diarios += m.monto;
-    cats[m.cat] = (cats[m.cat] || 0) + m.monto;
-    lista.innerHTML += `<li><div><strong style='color:${m.clase==="Fijo"?"#f59e0b":"#a855f7"};'>[${m.clase}]</strong> ${m.det} <span class='badge'>${m.cat}</span><span class='badge'>${m.med}</span><span class='badge'>${m.fecha||""} ${m.hora||""}</span></div><div><strong>S/ ${m.monto.toFixed(2)}</strong> <button type='button' class='btn-x' onclick='delMov(${i})'>X</button></div></li>`;
+  sSalud.textContent=`${m} ${aS.toFixed(2)}`; sEst.textContent=`${m} ${aE.toFixed(2)}`; sViaje.textContent=`${m} ${aV.toFixed(2)}`;
+  sEmer.textContent=`${m} ${aEm.toFixed(2)}`; sCasa.textContent=`${m} ${aC.toFixed(2)}`; sAuto.textContent=`${m} ${aA.toFixed(2)}`; sFam.textContent=`${m} ${famDir.toFixed(2)}`;
+
+  let fijos = 0, diarios = 0, cats = {}, maxM = null, hoyF = ahoraMismo().fecha, gastHoy = 0;
+  d.mov.forEach((mov, i) => {
+    if (mov.clase === "Fijo") fijos += mov.monto; else { diarios += mov.monto; if (mov.fecha === hoyF) gastHoy += mov.monto; }
+    cats[mov.cat] = (cats[mov.cat] || 0) + mov.monto;
+    if (!maxM || mov.monto > maxM.monto) maxM = mov;
+    lista.innerHTML += `<li><div><strong style='color:${mov.clase==="Fijo"?"#f59e0b":"#a855f7"};'>[${mov.clase}]</strong> ${mov.det} <span class='badge'>${mov.cat}</span><span class='badge'>${mov.med}</span><span class='badge'>${mov.fecha||""} ${mov.hora||""}</span></div><div><strong>${m} ${mov.monto.toFixed(2)}</strong> <button type='button' class='btn-x' onclick='delMov(${i})'>X</button></div></li>`;
   });
+
+  if (topeDiario > 0) {
+    let pctT = Math.min((gastHoy / topeDiario) * 100, 100);
+    barraTope.style.width = pctT + "%";
+    if (gastHoy > topeDiario) { barraTope.style.background = "#ef4444"; infoTope.innerHTML = `<span style="color:#fca5a5;">🚨 <strong>Te pasaste hoy:</strong> ${m} ${gastHoy.toFixed(2)} / ${m} ${topeDiario.toFixed(2)}</span>`; }
+    else if (pctT >= 80) { barraTope.style.background = "#f59e0b"; infoTope.innerHTML = `<span style="color:#fde047;">⚠️ <strong>Cerca del tope:</strong> ${m} ${gastHoy.toFixed(2)} / ${m} ${topeDiario.toFixed(2)}</span>`; }
+    else { barraTope.style.background = "#22c55e"; infoTope.innerHTML = `<span style="color:#86efac;">✅ <strong>Hoy llevas:</strong> ${m} ${gastHoy.toFixed(2)} / ${m} ${topeDiario.toFixed(2)}</span>`; }
+  } else { barraTope.style.width = "0%"; infoTope.textContent = "Define un tope para controlar tus gastos de hoy."; }
   let neto = bruto - totAh, gast = fijos + diarios, libre = neto - gast;
-  kBruto.textContent="S/ "+bruto.toFixed(2); kAhorro.textContent="S/ "+totAh.toFixed(2); kPct.textContent=totP.toFixed(1)+"% + S/ "+famDir.toFixed(0)+" fam.";
-  kNeto.textContent="S/ "+neto.toFixed(2); kGastado.textContent="S/ "+gast.toFixed(2); kDet.textContent="Fijos: "+fijos.toFixed(0)+" | Diarios: "+diarios.toFixed(0);
-  kFinal.textContent="S/ "+libre.toFixed(2); kFinal.style.color = libre < 0 ? "#ef4444" : "#22c55e";
+  kBruto.textContent=`${m} ${bruto.toFixed(2)}`; kAhorro.textContent=`${m} ${totAh.toFixed(2)}`; kPct.textContent=`${totP.toFixed(1)}% + ${m} ${famDir.toFixed(0)} fam.`;
+  kNeto.textContent=`${m} ${neto.toFixed(2)}`; kGastado.textContent=`${m} ${gast.toFixed(2)}`; kDet.textContent=`Fijos: ${fijos.toFixed(0)} | Diarios: ${diarios.toFixed(0)}`;
+  kFinal.textContent=`${m} ${libre.toFixed(2)}`; kFinal.style.color = libre < 0 ? "#ef4444" : "#22c55e";
+
   if (bruto === 0) { alerta.style.background="#0f172a"; alerta.style.color="#94a3b8"; alerta.textContent="Registra tu quincena o ingreso para calcular tus ahorros."; }
-  else if (libre < 0) { alerta.style.background="#450a0a"; alerta.style.color="#fca5a5"; alerta.innerHTML=`⚠️ Te faltan <strong>S/ ${Math.abs(libre).toFixed(2)}</strong>. Baja tus % o usa tu Asignación Familiar.`; }
-  else { alerta.style.background="#052e16"; alerta.style.color="#86efac"; alerta.innerHTML=`✅ Separaste <strong>S/ ${totAh.toFixed(2)}</strong> a ahorros y te quedan <strong>S/ ${libre.toFixed(2)}</strong> libres.`; }
+  else if (libre < 0) { alerta.style.background="#450a0a"; alerta.style.color="#fca5a5"; alerta.innerHTML=`⚠️ Te faltan <strong>${m} ${Math.abs(libre).toFixed(2)}</strong>. Baja tus % o usa tu Asignación Familiar.`; }
+  else { alerta.style.background="#052e16"; alerta.style.color="#86efac"; alerta.innerHTML=`✅ Separaste <strong>${m} ${totAh.toFixed(2)}</strong> a ahorros y te quedan <strong>${m} ${libre.toFixed(2)}</strong> libres.`; }
+
   let maxC = "Sin gastos", maxV = 0;
-  for (let c in cats) if (cats[c] > maxV) { maxV = cats[c]; maxC = c + " (S/ " + maxV.toFixed(2) + ")"; }
-  mayorBox.innerHTML = "🔥 <strong>Mayor gasto:</strong> " + maxC;
-}
-render();
-</script>
-</body>
-</html>
-  let dAnt = db[kAnt];
-  if (!dAnt || dAnt.mov.length === 0) {
-    comparativaBox.style.color = "#94a3b8";
-    comparativaBox.innerHTML = `📊 <strong>Comparativa (${kAnt.replace("-", " ")}):</strong> Aún no hay gastos registrados en el mes anterior para comparar.`;
-  } else {
-    let gastAnt = dAnt.mov.reduce((acc, m) => acc + m.monto, 0);
-    let diff = gast - gastAnt;
-    if (gast === 0) {
-      comparativaBox.style.color = "#94a3b8";
-      comparativaBox.innerHTML = `📊 <strong>Mes anterior (${kAnt.replace("-", " ")}):</strong> Gastaste <strong>S/ ${gastAnt.toFixed(2)}</strong>. Aún no registras gastos este mes.`;
-    } else if (diff < 0) {
-      comparativaBox.style.color = "#86efac";
-      comparativaBox.innerHTML = `📉 <strong>¡Vas excelente!</strong> Llevas gastando <strong>S/ ${Math.abs(diff).toFixed(2)} menos</strong> que en ${kAnt.replace("-", " ")} (S/ ${gastAnt.toFixed(2)}).`;
-    } else if (diff > 0) {
-      comparativaBox.style.color = "#fca5a5";
-      comparativaBox.innerHTML = `📈 <strong>¡Ojo! Estás gastando de más:</strong> Llevas <strong>S/ ${diff.toFixed(2)} más</strong> que en ${kAnt.replace("-", " ")} (S/ ${gastAnt.toFixed(2)}).`;
-    } else {
-      comparativaBox.style.color = "#38bdf8";
-      comparativaBox.innerHTML = `⚖️ <strong>Empate exacto:</strong> Has gastado exactamente lo mismo que en ${kAnt.replace("-", " ")} (S/ ${gastAnt.toFixed(2)}).`;
-    }
+  for (let c in cats) if (cats[c] > maxV) { maxV = cats[c]; maxC = `${c} (${m} ${maxV.toFixed(2)})`; }
+  mayorBox.innerHTML = maxM ? `🔥 <strong>Categoría mayor:</strong> ${maxC} | 💸 <strong>Más alto:</strong> ${maxM.det} (${m} ${maxM.monto.toFixed(2)})` : "🔥 <strong>Mayor gasto:</strong> Sin gastos";
+
+  let kAnt = claveMesAnterior(), dAnt = db[kAnt];
+  if (!dAnt || dAnt.mov.length === 0) { comparativaBox.style.color = "#94a3b8"; comparativaBox.innerHTML = `📊 <strong>Comparativa (${kAnt.replace("-", " ")}):</strong> Sin datos del mes anterior aún.`; }
+  else {
+    let gastAnt = dAnt.mov.reduce((acc, x) => acc + x.monto, 0), diff = gast - gastAnt;
+    if (gast === 0) { comparativaBox.style.color = "#94a3b8"; comparativaBox.innerHTML = `📊 <strong>${kAnt.replace("-", " ")}:</strong> Gastaste ${m} ${gastAnt.toFixed(2)}.`; }
+    else if (diff < 0) { comparativaBox.style.color = "#86efac"; comparativaBox.innerHTML = `📉 <strong>¡Vas bien!</strong> Gastaste <strong>${m} ${Math.abs(diff).toFixed(2)} menos</strong> que en ${kAnt.replace("-", " ")} (${m} ${gastAnt.toFixed(2)}).`; }
+    else if (diff > 0) { comparativaBox.style.color = "#fca5a5"; comparativaBox.innerHTML = `📈 <strong>¡Ojo! Gastas de más:</strong> <strong>${m} ${diff.toFixed(2)} más</strong> que en ${kAnt.replace("-", " ")} (${m} ${gastAnt.toFixed(2)}).`; }
+    else { comparativaBox.style.color = "#38bdf8"; comparativaBox.innerHTML = `⚖️ <strong>Igual que ${kAnt.replace("-", " ")}:</strong> ${m} ${gastAnt.toFixed(2)}.`; }
   }
+
+  actualizarGraficos(bruto, totAh, gast, Math.max(libre, 0), cats);
 }
+
+function actualizarGraficos(bruto, ahorro, gastado, libre, cats) {
+  if (typeof Chart === "undefined") return;
+  if (chartBal) chartBal.destroy();
+  chartBal = new Chart(document.getElementById("grafBalance"), {
+    type: "bar",
+    data: {
+      labels: ["Ingresos", "Ahorros", "Gastado", "Saldo Libre"],
+      datasets: [{ label: mon(), data: [bruto, ahorro, gastado, libre], backgroundColor: ["#38bdf8", "#10b981", "#f97316", "#22c55e"], borderRadius: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#cbd5e1" } }, y: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } } } }
+  });
+
+  if (chartCat) chartCat.destroy();
+  let etiquetas = Object.keys(cats), valores = Object.values(cats);
+  if (etiquetas.length === 0) { etiquetas = ["Sin gastos"]; valores =; }
+  chartCat = new Chart(document.getElementById("grafCategorias"), {
+    type: "doughnut",
+    data: {
+      labels: etiquetas,
+      datasets: [{ data: valores, backgroundColor: Object.keys(cats).length === 0 ? ["#334155"] : ["#f59e0b", "#ef4444", "#a855f7", "#38bdf8", "#10b981", "#ec4899", "#eab308"], borderWidth: 0 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right", labels: { color: "#cbd5e1", font: { size: 11 } } } } }
+  });
+}
+
+iniciarBloqueoPin();
 render();
 </script>
 </body>
